@@ -1,0 +1,21 @@
+{
+  "name": "pong-multiplayer",
+  "version": "1.1.0",
+  "description": "Multiplayer Pong game met smartphone controllers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": ["pong", "multiplayer", "socket.io", "game"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.7.2",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

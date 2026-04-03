@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pong Multiplayer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: 'Arial', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    .main-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      max-width: 1400px;
+      width: 100%;
+    }
+
+    /* STATUS BAR */
+    .status-bar {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(0, 255, 150, 0.1) 0%, rgba(255, 0, 110, 0.1) 100%);
+      border: 2px solid #00FF96;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      box-shadow: 0 0 20px rgba(0, 255, 150, 0.2);
+    }
+
+    .status-bar.waiting {
+      border-color: #FFB84D;
+      background: linear-gradient(135deg, rgba(255, 180, 77, 0.1) 0%, rgba(255, 180, 77, 0.05) 100%);
+    }
+
+    .status-bar.ready {
+      border-color: #00FF96;
+      animation: pulse-ready 1s infinite;
+    }
+
+    @keyframes pulse-ready {
+      0%, 100% {
+        box-shadow: 0 0 20px rgba(0, 255, 150, 0.2);
+      }
+      50% {
+        box-shadow: 0 0 30px rgba(0, 255, 150, 0.5);
+      }
+    }
+
+    .game-container {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+      width: 100%;
+    }
+
+    /* LINKER ZIJBALK - QR CODE */
+    .sidebar-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-width: 180px;
+    }
+
+    .qr-section {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      border: 2px solid;
+      margin-bottom: 15px;
+    }
+
+    .qr-section-left {
+      border-color: #FF006E;
+      background: rgba(255, 0, 110, 0.1);
+    }
+
+    .qr-section-right {
+      border-color: #00D9FF;
+      background: rgba(0, 217, 255, 0.1);
+    }
+
+    .qr-title {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      opacity: 0.8;
+    }
+
+    .qr-title-left {
+      color: #FF006E;
+    }
+
+    .qr-title-right {
+      color: #00D9FF;
+    }
+
+    .qr-code {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      display: inline-block;
+    }
+
+    .qr-code img {
+      width: 140px;
+      height: 140px;
+      display: block;
+    }
+
+    /* SPEL CONTAINER */
+    .game-wrapper {
+      position: relative;
+      width: 800px;
+      height: 600px;
+    }
+
+    #score {
+      position: absolute;
+      top: 20px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 48px;
+      font-weight: bold;
+      z-index: 10;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    }
+
+    #game {
+      display: block;
+      background: #111;
+      border: 2px solid #444;
+      box-shadow: 0 0 20px rgba(0, 255, 150, 0.3);
+      width: 100%;
+      height: 100%;
+    }
+
+    .center-line {
+      position: absolute;
+      width: 2px;
+      height: 100%;
+      left: 50%;
+      top: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        #666 0px,
+        #666 20px,
+        transparent 20px,
+        transparent 40px
+      );
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .game-info {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+      text-align: center;
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* RECHTER ZIJBALK - STATS */
+    .sidebar-right {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-width: 180px;
+    }
+
+    .stats-section {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 15px;
+      border-radius: 10px;
+      border: 2px solid #444;
+      margin-bottom: 15px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .stats-title {
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      opacity: 0.7;
+    }
+
+    .player-stat {
+      margin: 10px 0;
+      padding: 8px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .player-stat.left {
+      border-left: 3px solid #FF006E;
+    }
+
+    .player-stat.right {
+      border-left: 3px solid #00D9FF;
+    }
+
+    .player-count {
+      font-size: 24px;
+      font-weight: bold;
+      margin: 5px 0;
+    }
+
+    .player-count-left {
+      color: #FF006E;
+    }
+
+    .player-count-right {
+      color: #00D9FF;
+    }
+
+    .debug-info {
+      font-size: 10px;
+      color: #888;
+      margin-top: 5px;
+      font-family: monospace;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* BOTTOM TELEMETRIE */
+    .telemetry {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border-top: 2px solid #444;
+      padding: 15px;
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 15px;
+      max-width: 1400px;
+    }
+
+    .telemetry-item {
+      text-align: center;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 5px;
+      border-left: 3px solid #666;
+    }
+
+    .telemetry-item.left {
+      border-left-color: #FF006E;
+    }
+
+    .telemetry-item.right {
+      border-left-color: #00D9FF;
+    }
+
+    .telemetry-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      opacity: 0.7;
+      margin-bottom: 5px;
+    }
+
+    .telemetry-value {
+      font-size: 18px;
+      font-weight: bold;
+      font-family: monospace;
+    }
+
+    .status-indicator {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+      animation: pulse 1.5s infinite;
+    }
+
+    .status-online {
+      background: #00FF96;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    .qr-loading {
+      width: 140px;
+      height: 140px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+
+<div class="main-container">
+  
+  <!-- STATUS BAR -->
+  <div class="status-bar waiting" id="statusBar">
+    ⏳ Wacht op spelers...
+  </div>
+  
+  <div class="game-container">
+    
+    <!-- LINKER ZIJBALK -->
+    <div class="sidebar-left">
+      <div class="qr-section qr-section-left">
+        <div class="qr-title qr-title-left">🔴 Links Team</div>
+        <div class="qr-code" id="qrLeft">
+          <div class="qr-loading">⏳ Laadt...</div>
+        </div>
+      </div>
+
+      <div class="stats-section">
+        <div class="stats-title">📊 Links</div>
+        <div class="player-stat left">
+          <span class="status-indicator status-online"></span>
+          Spelers
+        </div>
+        <div class="player-count player-count-left" id="leftPlayerCount">0</div>
+        <div class="debug-info">
+          <div>Paddle Y: <span id="debugPaddleL">300</span></div>
+          <div>Hoogte: <span id="debugHeightL">80</span>px</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPEL -->
+    <div class="game-wrapper">
+      <div id="score">0 - 0</div>
+      <canvas id="game" width="800" height="600"></canvas>
+      <div class="center-line"></div>
+      <div class="game-info">Pong Multiplayer • Scan QR codes met smartphone</div>
+    </div>
+
+    <!-- RECHTER ZIJBALK -->
+    <div class="sidebar-right">
+      <div class="qr-section qr-section-right">
+        <div class="qr-title qr-title-right">🔵 Rechts Team</div>
+        <div class="qr-code" id="qrRight">
+          <div class="qr-loading">⏳ Laadt...</div>
+        </div>
+      </div>
+
+      <div class="stats-section">
+        <div class="stats-title">📊 Rechts</div>
+        <div class="player-stat right">
+          <span class="status-indicator status-online"></span>
+          Spelers
+        </div>
+        <div class="player-count player-count-right" id="rightPlayerCount">0</div>
+        <div class="debug-info">
+          <div>Paddle Y: <span id="debugPaddleR">300</span></div>
+          <div>Hoogte: <span id="debugHeightR">80</span>px</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TELEMETRIE ONDERAAN -->
+  <div class="telemetry">
+    <div class="telemetry-item">
+      <div class="telemetry-label">🎯 Score Links</div>
+      <div class="telemetry-value" id="telScoreLeft">0</div>
+    </div>
+    <div class="telemetry-item">
+      <div class="telemetry-label">🎯 Score Rechts</div>
+      <div class="telemetry-value" id="telScoreRight">0</div>
+    </div>
+    <div class="telemetry-item">
+      <div class="telemetry-label">⚽ Bal X</div>
+      <div class="telemetry-value" id="telBallX">400</div>
+    </div>
+    <div class="telemetry-item">
+      <div class="telemetry-label">⚽ Bal Y</div>
+      <div class="telemetry-value" id="telBallY">300</div>
+    </div>
+    <div class="telemetry-item">
+      <div class="telemetry-label">💨 Bal VX</div>
+      <div class="telemetry-value" id="telBallVX">0.0</div>
+    </div>
+    <div class="telemetry-item">
+      <div class="telemetry-label">💨 Bal VY</div>
+      <div class="telemetry-value" id="telBallVY">0.0</div>
+    </div>
+    <div class="telemetry-item">
+      <div class="telemetry-label">🎮 FPS</div>
+      <div class="telemetry-value" id="telFPS">0</div>
+    </div>
+    <div class="telemetry-item">
+      <div class="telemetry-label">🎮 Status</div>
+      <div class="telemetry-value" id="telGameStatus">WACHT</div>
+    </div>
+  </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const statusBar = document.getElementById("statusBar");
+
+const COLORS = {
+  ball: "#00FF96",
+  paddleLeft: "#FF006E",
+  paddleRight: "#00D9FF",
+  background: "#111"
+};
+
+let lastGameState = null;
+let frameCounter = 0;
+let fpsCounter = 0;
+let lastFpsTime = Date.now();
+let gameStarted = false;
+
+// Load QR codes
+fetch("/qr")
+  .then(response => {
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  })
+  .then(data => {
+    const leftImg = document.createElement("img");
+    leftImg.src = data.left;
+    leftImg.alt = "QR Code - Links Team";
+    document.getElementById("qrLeft").innerHTML = "";
+    document.getElementById("qrLeft").appendChild(leftImg);
+
+    const rightImg = document.createElement("img");
+    rightImg.src = data.right;
+    rightImg.alt = "QR Code - Rechts Team";
+    document.getElementById("qrRight").innerHTML = "";
+    document.getElementById("qrRight").appendChild(rightImg);
+  })
+  .catch(error => {
+    console.error("QR laad fout:", error);
+    document.getElementById("qrLeft").innerHTML = `<div style="color: #FF6B6B;">❌ Fout</div>`;
+    document.getElementById("qrRight").innerHTML = `<div style="color: #FF6B6B;">❌ Fout</div>`;
+  });
+
+// Luister naar game status updates
+socket.on("gameStatus", (data) => {
+  gameStarted = data.gameStarted;
+  
+  // Update status bar
+  statusBar.textContent = data.message;
+  statusBar.className = "status-bar " + (data.gameStarted ? "ready" : "waiting");
+  
+  // Update telemetrie
+  document.getElementById("telGameStatus").textContent = data.gameStarted ? "SPEELT" : "WACHT";
+});
+
+// Luister naar speler count updates
+socket.on("playerCount", (data) => {
+  document.getElementById("leftPlayerCount").textContent = data.left;
+  document.getElementById("rightPlayerCount").textContent = data.right;
+  
+  if (data.paddleHeights) {
+    document.getElementById("debugHeightL").textContent = Math.round(data.paddleHeights.left);
+    document.getElementById("debugHeightR").textContent = Math.round(data.paddleHeights.right);
+  }
+});
+
+socket.on("state", (game) => {
+  lastGameState = game;
+  frameCounter++;
+  fpsCounter++;
+  
+  const now = Date.now();
+  if (now - lastFpsTime >= 1000) {
+    document.getElementById("telFPS").textContent = fpsCounter;
+    fpsCounter = 0;
+    lastFpsTime = now;
+  }
+  
+  document.getElementById("debugPaddleL").textContent = Math.round(game.paddles.left);
+  document.getElementById("debugPaddleR").textContent = Math.round(game.paddles.right);
+
+  document.getElementById("telScoreLeft").textContent = game.score.left;
+  document.getElementById("telScoreRight").textContent = game.score.right;
+  document.getElementById("telBallX").textContent = Math.round(game.ball.x);
+  document.getElementById("telBallY").textContent = Math.round(game.ball.y);
+  document.getElementById("telBallVX").textContent = game.ball.vx.toFixed(2);
+  document.getElementById("telBallVY").textContent = game.ball.vy.toFixed(2);
+
+  ctx.fillStyle = COLORS.background;
+  ctx.fillRect(0, 0, 800, 600);
+
+  ctx.fillStyle = COLORS.ball;
+  ctx.fillRect(game.ball.x - 5, game.ball.y - 5, 10, 10);
+  
+  ctx.shadowColor = COLORS.ball;
+  ctx.shadowBlur = 10;
+  ctx.fillRect(game.ball.x - 5, game.ball.y - 5, 10, 10);
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = COLORS.paddleLeft;
+  const leftPaddleHalfHeight = game.paddleHeights.left / 2;
+  ctx.fillRect(20, game.paddles.left - leftPaddleHalfHeight, 10, game.paddleHeights.left);
+
+  ctx.fillStyle = COLORS.paddleRight;
+  const rightPaddleHalfHeight = game.paddleHeights.right / 2;
+  ctx.fillRect(770, game.paddles.right - rightPaddleHalfHeight, 10, game.paddleHeights.right);
+
+  document.getElementById("score").innerText = 
+    `${game.score.left} - ${game.score.right}`;
+});
+
+socket.on("connect", () => {
+  console.log("✓ Verbonden met server!");
+});
+
+socket.on("disconnect", () => {
+  console.warn("✗ Verbroken van server!");
+});
+
+socket.on("connect_error", (error) => {
+  console.error("❌ Verbinding fout:", error);
+});
+</script>
+
+</body>
+</html>

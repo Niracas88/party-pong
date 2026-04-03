@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Pong Controller</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Arial', sans-serif;
+      color: white;
+      overflow: hidden;
+    }
+
+    .container {
+      text-align: center;
+      padding: 20px;
+      max-width: 90vw;
+    }
+
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .side-indicator {
+      font-size: 1.2em;
+      margin-bottom: 30px;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      font-weight: bold;
+    }
+
+    .side-left {
+      background: rgba(255, 0, 110, 0.3);
+      border: 2px solid #FF006E;
+    }
+
+    .side-right {
+      background: rgba(0, 217, 255, 0.3);
+      border: 2px solid #00D9FF;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-top: 40px;
+      align-items: center;
+    }
+
+    .button {
+      width: 120px;
+      height: 120px;
+      border: none;
+      border-radius: 10px;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.1s;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .button-up {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: 3px solid #00FF96;
+    }
+
+    .button-up:active {
+      background: linear-gradient(135deg, #7a8eec 0%, #7f52b2 100%);
+      transform: scale(0.95);
+      box-shadow: 0 2px 8px rgba(0, 255, 150, 0.5);
+    }
+
+    .button-down {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: 3px solid #FF006E;
+    }
+
+    .button-down:active {
+      background: linear-gradient(135deg, #7a8eec 0%, #7f52b2 100%);
+      transform: scale(0.95);
+      box-shadow: 0 2px 8px rgba(255, 0, 110, 0.5);
+    }
+
+    .instructions {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 10px;
+      margin-top: 20px;
+      font-size: 0.9em;
+      line-height: 1.6;
+    }
+
+    .status {
+      margin-top: 20px;
+      font-size: 0.9em;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .connected {
+      color: #00FF96;
+    }
+
+    .disconnected {
+      color: #FF6B6B;
+    }
+
+    .debug-box {
+      margin-top: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-family: monospace;
+      max-width: 300px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .move-counter {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 15px;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 5px;
+    }
+
+    .last-move {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #00FF96;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🎮 Pong Controller</h1>
+  
+  <div id="sideIndicator" class="side-indicator">
+    Bezig met verbinden...
+  </div>
+
+  <div class="controls">
+    <button class="button button-up" id="btnUp">⬆️ OMHOOG</button>
+    <button class="button button-down" id="btnDown">⬇️ OMLAAG</button>
+  </div>
+
+  <div class="move-counter">
+    Totale zetten: <span id="moveCount">0</span>
+  </div>
+  <div class="last-move" id="lastMove">Wacht op invoer...</div>
+
+  <div class="instructions">
+    <p>👆 Klik op de knoppen om je paddle te bewegen</p>
+    <p>⬆️ OMHOOG = Paddle naar boven</p>
+    <p>⬇️ OMLAAG = Paddle naar beneden</p>
+    <p>💡 Werk samen met je teamgenoten!</p>
+  </div>
+
+  <div id="status" class="status">⏳ Verbinden...</div>
+
+  <div class="debug-box">
+    <div>Verstuurde moves: <span id="moveSent">0</span></div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+const params = new URLSearchParams(window.location.search);
+const side = params.get("side");
+
+const sideIndicator = document.getElementById("sideIndicator");
+const statusElement = document.getElementById("status");
+const btnUp = document.getElementById("btnUp");
+const btnDown = document.getElementById("btnDown");
+const moveCount = document.getElementById("moveCount");
+const lastMove = document.getElementById("lastMove");
+const moveSent = document.getElementById("moveSent");
+
+let totalMoves = 0;
+
+// Valideer side parameter
+if (side !== "left" && side !== "right") {
+  document.body.innerHTML = "<h1>❌ Ongeldige kant (left/right nodig)</h1>";
+} else {
+  // Team indicatie
+  const sideText = side === "left" ? "🔴 LINKS TEAM" : "🔵 RECHTS TEAM";
+  const sideClass = side === "left" ? "side-left" : "side-right";
+  
+  sideIndicator.textContent = sideText;
+  sideIndicator.className = `side-indicator ${sideClass}`;
+
+  // Join game
+  socket.emit("join", side);
+  console.log(`📍 Joined als ${side} team`);
+
+  // Status update
+  socket.on("connect", () => {
+    statusElement.className = "status connected";
+    statusElement.textContent = "✓ Verbonden";
+    console.log("✓ Socket verbonden!");
+  });
+
+  socket.on("disconnect", () => {
+    statusElement.className = "status disconnected";
+    statusElement.textContent = "✗ Verbroken";
+    console.warn("✗ Socket verbroken!");
+  });
+
+  // Button UP - Een klik = één zet omhoog
+  btnUp.addEventListener("click", () => {
+    socket.emit("move", -1); // -1 = omhoog
+    totalMoves++;
+    moveCount.textContent = totalMoves;
+    moveSent.textContent = totalMoves;
+    lastMove.textContent = "🔼 Laatste move: OMHOOG";
+    console.log(`📤 Move #${totalMoves}: OMHOOG`);
+  });
+
+  // Button DOWN - Een klik = één zet omlaag
+  btnDown.addEventListener("click", () => {
+    socket.emit("move", 1); // 1 = omlaag
+    totalMoves++;
+    moveCount.textContent = totalMoves;
+    moveSent.textContent = totalMoves;
+    lastMove.textContent = "🔽 Laatste move: OMLAAG";
+    console.log(`📤 Move #${totalMoves}: OMLAAG`);
+  });
+
+  // Keyboard support
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+      btnUp.click();
+    }
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+      btnDown.click();
+    }
+  });
+
+  // Error handling
+  socket.on("connect_error", (error) => {
+    statusElement.className = "status disconnected";
+    statusElement.textContent = `✗ Verbindingsfout: ${error.message}`;
+    console.error("❌ Connect error:", error);
+  });
+
+  socket.on("error", (error) => {
+    console.error("❌ Socket error:", error);
+  });
+}
+</script>
+
+</body>
+</html>

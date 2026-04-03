@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pong QR Codes</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1e1b4b 100%);
+      color: white;
+      font-family: 'Arial', sans-serif;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 50px;
+      font-size: 2.5em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: start;
+    }
+
+    .qr-section {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 40px;
+      border-radius: 20px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .qr-section.left {
+      border-color: #FF006E;
+      background: rgba(255, 0, 110, 0.1);
+    }
+
+    .qr-section.right {
+      border-color: #00D9FF;
+      background: rgba(0, 217, 255, 0.1);
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      font-size: 1.8em;
+    }
+
+    .left h2 {
+      color: #FF006E;
+    }
+
+    .right h2 {
+      color: #00D9FF;
+    }
+
+    .qr-container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      display: inline-block;
+      margin: 20px 0;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .qr-container img {
+      display: block;
+      width: 250px;
+      height: 250px;
+    }
+
+    .instructions {
+      margin-top: 30px;
+      text-align: left;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      border-radius: 10px;
+      font-size: 0.95em;
+      line-height: 1.8;
+    }
+
+    .instructions ol {
+      margin-left: 20px;
+    }
+
+    .instructions li {
+      margin-bottom: 10px;
+    }
+
+    .loading {
+      display: inline-block;
+      padding: 20px 40px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    .error {
+      background: #FF6B6B;
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    @media (max-width: 768px) {
+      .qr-grid {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 1.8em;
+      }
+
+      .qr-container img {
+        width: 200px;
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🎮 Pong - Scan QR Code</h1>
+
+  <div class="qr-grid">
+    <div class="qr-section left">
+      <h2>🔴 LINKS TEAM</h2>
+      <div id="leftQR" class="qr-container loading">⏳ Laadt...</div>
+      <div class="instructions">
+        <ol>
+          <li>Scan deze QR code met je telefoon</li>
+          <li>Kies: LINKS TEAM</li>
+          <li>Kantel je telefoon om je paddle te bewegen</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="qr-section right">
+      <h2>🔵 RECHTS TEAM</h2>
+      <div id="rightQR" class="qr-container loading">⏳ Laadt...</div>
+      <div class="instructions">
+        <ol>
+          <li>Scan deze QR code met je telefoon</li>
+          <li>Kies: RECHTS TEAM</li>
+          <li>Kantel je telefoon om je paddle te bewegen</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const leftQRElement = document.getElementById("leftQR");
+const rightQRElement = document.getElementById("rightQR");
+
+fetch("/qr")
+  .then(response => {
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  })
+  .then(data => {
+    // Left QR
+    const leftImg = document.createElement("img");
+    leftImg.src = data.left;
+    leftImg.alt = "QR Code - Links Team";
+    leftQRElement.innerHTML = "";
+    leftQRElement.appendChild(leftImg);
+
+    // Right QR
+    const rightImg = document.createElement("img");
+    rightImg.src = data.right;
+    rightImg.alt = "QR Code - Rechts Team";
+    rightQRElement.innerHTML = "";
+    rightQRElement.appendChild(rightImg);
+  })
+  .catch(error => {
+    console.error("QR laad fout:", error);
+    leftQRElement.innerHTML = `<div class="error">❌ Fout bij laden QR codes</div>`;
+    rightQRElement.innerHTML = `<div class="error">❌ Fout bij laden QR codes</div>`;
+  });
+</script>
+
+</body>
+</html>
